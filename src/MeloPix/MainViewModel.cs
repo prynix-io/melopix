@@ -991,6 +991,8 @@ public sealed class MainViewModel : Observable
         await _phoneGate.WaitAsync();
         // A late report must not touch songs that are done, also not when the next sending has begun.
         bool isOver = false;
+        Lock reporting = new();
+        void EndReports() { lock (reporting) isOver = true; }
         try
         {
             Progress = 0;
@@ -1004,16 +1006,19 @@ public sealed class MainViewModel : Observable
             if (!stop.IsCancellationRequested) Show(NoticeKind.Info, "Getting ready to send. Keep the cable plugged in");
             var progress = new Progress<TransferProgress>(p =>
             {
-                if (isOver) return;
+                lock (reporting)
+                {
+                    if (isOver) return;
+                    batch[p.Index].SetStatus(SongStatus.Sending, "Sending");
+                }
                 Progress = p.Fraction * 100;
-                batch[p.Index].SetStatus(SongStatus.Sending, "Sending");
                 Show(NoticeKind.Info, stop.IsCancellationRequested
                     ? $"Stopping. {(p.LeftInGroup > 0 ? $"{Messages.Songs(p.LeftInGroup)} already on {(p.LeftInGroup == 1 ? "its" : "their")} way will be finished" : "Finishing the last song")}. Keep the cable plugged in"
                     : $"Sending \"{batch[p.Index].Title}\" ({p.Index + 1} of {batch.Count}). Keep the cable plugged in");
             });
             List<SongInfo> songs = batch.Select(s => s.Info with { Title = TitleOnPhone(s.Info) }).ToList();
             TransferReport report = await Task.Run(() => new TransferService(_phone).Send(songs, progress, stop));
-            isOver = true;
+            EndReports();
 
             for (int i = 0; i < batch.Count; i++)
                 batch[i].SetStatus(report.Songs[i].Result switch
@@ -1033,7 +1038,7 @@ public sealed class MainViewModel : Observable
         }
         catch (Exception ex)
         {
-            isOver = true;
+            EndReports();
             foreach (SongItem song in batch) song.SetStatus(SongStatus.Failed, "Not sent");
             Show(NoticeKind.Error, Messages.Describe(ex));
         }

@@ -58,6 +58,6 @@ jobs:
             ''
             "SHA-256: ``$hash``"
           ) -join "`n"
-          $kind = if ($env:GITHUB_REF_NAME -like '*-*') { @('--prerelease') } else { @() }
+          $kind = @(if ($env:GITHUB_REF_NAME -like '*-*') { '--prerelease' })
           gh release create $env:GITHUB_REF_NAME dist/MeloPix.exe dist/MeloPix.exe.sha256 --draft @kind --title "MeloPix $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes $notes
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
