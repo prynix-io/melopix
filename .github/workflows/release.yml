@@ -1,0 +1,63 @@
+# Tests every change. A version tag such as v0.9.0-beta also builds MeloPix.exe and prepares a draft release.
+name: Test and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/MeloPix.Tests
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: The tag must match the version in the project
+        shell: pwsh
+        run: |
+          $version = dotnet msbuild src/MeloPix -getProperty:Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, but the project says $version" }
+      - run: dotnet publish src/MeloPix -p:PublishProfile=SingleFile -p:ContinuousIntegrationBuild=true
+      # GitHub offers this proof of origin only for public repositories.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: dist/MeloPix.exe
+      - name: Prepare a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist/MeloPix.exe -Algorithm SHA256).Hash
+          "$hash  MeloPix.exe" | Set-Content dist/MeloPix.exe.sha256
+          $notes = @(
+            'Download **MeloPix.exe** and open it. There is nothing to install. The README says what you need and what to expect from a beta.'
+            ''
+            'The file is not signed yet, so Windows may warn about an unknown publisher.'
+            ''
+            "SHA-256: ``$hash``"
+          ) -join "`n"
+          $kind = if ($env:GITHUB_REF_NAME -like '*-*') { @('--prerelease') } else { @() }
+          gh release create $env:GITHUB_REF_NAME dist/MeloPix.exe dist/MeloPix.exe.sha256 --draft @kind --title "MeloPix $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes $notes
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
