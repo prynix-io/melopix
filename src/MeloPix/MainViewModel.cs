@@ -989,6 +989,8 @@ public sealed class MainViewModel : Observable
         // The phone now has or gets some of these songs, so the list can no longer go back.
         ForgetSteps();
         await _phoneGate.WaitAsync();
+        // A late report must not touch songs that are done, also not when the next sending has begun.
+        bool isOver = false;
         try
         {
             Progress = 0;
@@ -1002,7 +1004,7 @@ public sealed class MainViewModel : Observable
             if (!stop.IsCancellationRequested) Show(NoticeKind.Info, "Getting ready to send. Keep the cable plugged in");
             var progress = new Progress<TransferProgress>(p =>
             {
-                if (!IsSending) return;
+                if (isOver) return;
                 Progress = p.Fraction * 100;
                 batch[p.Index].SetStatus(SongStatus.Sending, "Sending");
                 Show(NoticeKind.Info, stop.IsCancellationRequested
@@ -1011,6 +1013,7 @@ public sealed class MainViewModel : Observable
             });
             List<SongInfo> songs = batch.Select(s => s.Info with { Title = TitleOnPhone(s.Info) }).ToList();
             TransferReport report = await Task.Run(() => new TransferService(_phone).Send(songs, progress, stop));
+            isOver = true;
 
             for (int i = 0; i < batch.Count; i++)
                 batch[i].SetStatus(report.Songs[i].Result switch
@@ -1030,6 +1033,7 @@ public sealed class MainViewModel : Observable
         }
         catch (Exception ex)
         {
+            isOver = true;
             foreach (SongItem song in batch) song.SetStatus(SongStatus.Failed, "Not sent");
             Show(NoticeKind.Error, Messages.Describe(ex));
         }
