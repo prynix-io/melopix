@@ -1,0 +1,44 @@
+name: Report a problem
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everyone can read what you write here. Please leave out names, addresses and photos you want to keep private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did the program say?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in the program?
+      options: [Add songs, Songs on iPhone / iPad, Add photos, Photos on iPhone / iPad, Connecting the device, Something else]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and iOS version
+      placeholder: iPhone 15, iOS 27.3
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MeloPix and Windows version
+      description: Click About in MeloPix to see its version.
+      placeholder: MeloPix 0.9.0-beta, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Last lines of the log (optional)
+      description: |
+        Open `%LOCALAPPDATA%\MeloPix\log.txt`. **It can contain song names, file names and the name of your device.** Remove what you don't want to publish.
+      render: text

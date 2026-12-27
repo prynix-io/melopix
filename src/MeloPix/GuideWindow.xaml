@@ -1,0 +1,40 @@
+<Window x:Class="MeloPix.GuideWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quick guide" Width="440" Height="700" MinWidth="340" MinHeight="460" ShowInTaskbar="False"
+        Background="{StaticResource Card}" Foreground="{StaticResource Ink}" FontFamily="{StaticResource TextFont}" FontSize="14" UseLayoutRounding="True">
+  <Window.InputBindings>
+    <KeyBinding Key="Left" Command="{Binding BackCommand}" />
+    <KeyBinding Key="Right" Command="{Binding NextCommand}" />
+  </Window.InputBindings>
+  <DockPanel Margin="24,18,24,20">
+    <StackPanel DockPanel.Dock="Top" AutomationProperties.LiveSetting="Polite">
+      <TextBlock Text="{Binding Current.Label}" FontSize="13" Foreground="{StaticResource InkSoft}" />
+      <TextBlock Text="{Binding Current.Heading}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" Margin="0,2,0,0" />
+      <!-- Always room for the longest text, so that the picture stays where it is. -->
+      <TextBlock Text="{Binding Current.Text}" TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource InkSoft}" MinHeight="84" Margin="0,6,0,10" />
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" LastChildFill="False">
+      <Button Content="Back" Command="{Binding BackCommand}" MinWidth="104" MinHeight="40" />
+      <Button x:Name="NextButton" DockPanel.Dock="Right" Content="Next" Command="{Binding NextCommand}" MinWidth="104" MinHeight="40" FontSize="14">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Style.Triggers><DataTrigger Binding="{Binding IsLast}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
+      <Button DockPanel.Dock="Right" Content="Close" Click="Close_Click" MinWidth="104" MinHeight="40" FontSize="14">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers><DataTrigger Binding="{Binding IsLast}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
+    </DockPanel>
+    <ProgressBar DockPanel.Dock="Bottom" Height="4" Margin="0,14,0,0" Maximum="7" Value="{Binding Done, Mode=OneWay}" Foreground="{StaticResource Primary}" Background="{StaticResource PrimarySoft}" BorderThickness="0" AutomationProperties.Name="Step" />
+    <Border BorderBrush="{StaticResource Line}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top">
+      <Image Source="{Binding Current.Picture}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="{Binding Current.Heading}" />
+    </Border>
+  </DockPanel>
+</Window>

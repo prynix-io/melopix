@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NeutralLanguage>en-US</NeutralLanguage>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>0.9.0-beta</Version>
+    <Company>PRYNIX</Company>
+    <Copyright>Copyright (c) 2026 PRYNIX. GPL-3.0</Copyright>
+    <Description>Music and photo transfer for iPhone and iPad</Description>
+    <Product>MeloPix</Product>
+    <AssemblyTitle>MeloPix</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Guide\*.jpg" />
+    <Resource Include="app.ico" />
+    <EmbeddedResource Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.txt;..\..\licenses\*.txt" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Services\PhonePage.html" LogicalName="PhonePage.html" />
+    <InternalsVisibleTo Include="MeloPix.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="plist-cil" Version="2.3.1" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.pfx
+
+# Private or trial files that stay on the developer's PC
+/photos/
+/photo-samples/
+/iphone-songs-before.txt
+/tools/
+/.claude/

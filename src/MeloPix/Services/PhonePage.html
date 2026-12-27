@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeloPix</title>
+<style>
+  body { font: 18px -apple-system, sans-serif; margin: 0; padding: 40px 20px; text-align: center; color: #21172a; background: #f7f4f9 }
+  h1 { font-size: 26px; margin: 0 0 8px }
+  button { width: 100%; padding: 20px; margin-top: 24px; border: 0; border-radius: 14px; font: bold 20px -apple-system, sans-serif; background: #d01c5e; color: #fff }
+  button:disabled { background: #e4dde8; color: #6a5e74 }
+  progress { width: 100%; height: 10px; accent-color: #d01c5e }
+  p { color: #5e5269 }
+  [hidden] { display: none }
+  #end { margin-top: 28px; padding: 24px 16px; border-radius: 14px; font-weight: bold; font-size: 22px; background: #fdf1dc; color: #7a4a00 }
+  #end.good { background: #e0f3e8; color: #14693c }
+</style>
+<h1>Photos from your PC</h1>
+<p id="count" aria-live="polite"></p>
+<progress id="bar" value="0" max="1" aria-label="Saved photos"></progress>
+<button id="save" disabled>Getting ready</button>
+<div id="end" role="status" hidden></div>
+<p id="note" aria-live="polite">Keep this page open</p>
+<script>
+  // Kept small, because the phone holds a whole set in memory before it can save it.
+  const mostFiles = 30, mostBytes = 150e6;
+  const $ = id => document.getElementById(id), button = $('save'), note = $('note');
+  let left = [], total = 0, saved = 0, skipped = 0, set = [], limit = mostFiles;
+  const things = n => n === 1 ? '1 item' : n + ' items';
+
+  function show() {
+    $('count').textContent = `${saved} of ${things(total)} saved` + (skipped ? `, ${skipped} left out` : '');
+    $('bar').max = total || 1; $('bar').value = saved + skipped;
+  }
+  // The end is a message and not a gray button, which would look stuck. Where trying again can help, there is a button for it.
+  function end(text, hint, good, again) {
+    $('end').textContent = text; $('end').className = good ? 'good' : ''; $('end').hidden = false;
+    note.textContent = hint;
+    button.hidden = !again;
+    if (again) { button.textContent = 'Try again'; button.disabled = false; button.onclick = () => location.reload(); }
+  }
+  async function report(what, items) {
+    for (let tries = 3; ; tries--)
+      try { if ((await fetch(`${what}?${items.map(i => i.id).join(',')}`)).ok) return; throw new Error('PC'); }
+      catch (error) { if (tries === 1) throw error; await new Promise(r => setTimeout(r, 1000)); }
+  }
+  async function leaveOut(items) {
+    left = left.filter(i => !items.includes(i)); skipped += items.length; show();
+    await report('skipped', items);
+  }
+  const shareable = files => !!navigator.canShare && navigator.canShare({ files });
+
+  async function getFile(item) {
+    const answer = await fetch('file/' + item.id);
+    if (!answer.ok) return null;
+    return new File([await answer.blob()], item.name, { type: item.type, lastModified: item.taken });
+  }
+
+  // Saving is only allowed straight after a tap, so a set is fetched before its button works.
+  async function next() {
+    try {
+      while (left.length) {
+        set = []; button.disabled = true;
+        let bytes = 0, chosen = [];
+        for (const item of left) {
+          if (chosen.length && (chosen.length >= limit || bytes + item.size > mostBytes)) break;
+          chosen.push(item); bytes += item.size;
+        }
+        const bad = [];
+        for (const item of chosen) {
+          button.textContent = `Getting ${set.length + bad.length + 1} of ${chosen.length}`;
+          const file = await getFile(item);
+          if (file && shareable([file])) set.push({ item, file }); else bad.push(item);
+        }
+        if (bad.length) await leaveOut(bad);
+        if (!set.length) continue;
+        button.textContent = `Save ${things(set.length)}`; button.disabled = false;
+        note.textContent = 'Tap the button, then choose "Save"' + (left.length > set.length ? '. More follow after this' : '');
+        return;
+      }
+      if (saved) end('\u2713 Finished', 'The photos are in the Photos app, sorted by the date they were taken. You can close this page', true);
+      else end('Nothing was saved', 'The Photos app does not take these files');
+    } catch (error) {
+      end('Stopped', 'Lost the connection to the PC. Check that sending is still on there', false, true);
+    }
+  }
+
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await navigator.share({ files: set.map(s => s.file) }); }
+    catch (error) {
+      button.disabled = false;
+      if (error.name === 'AbortError') { note.textContent = 'Not saved. Tap the button to try again'; return; }
+      // Too much at once is the likely reason, so the next try is smaller.
+      if (set.length > 1) { limit = Math.ceil(set.length / 2); note.textContent = 'Trying with fewer at a time'; }
+      else await leaveOut([set[0].item]).catch(() => { });
+      return next();
+    }
+    const items = set.map(s => s.item);
+    left = left.filter(i => !items.includes(i)); saved += items.length; show();
+    try { await report('saved', items); } catch { end('Saved, but the PC does not answer', left.length ? 'Check that sending is still on there' : 'You can close this page', !left.length, left.length > 0); return; }
+    next();
+  };
+
+  (async () => {
+    try {
+      const list = await (await fetch('list')).json();
+      total = list.total; saved = list.saved; skipped = list.skipped; left = list.left;
+      show();
+      if (!navigator.canShare) { end('Not possible here', 'Open this page in Safari on an iPhone or iPad'); return; }
+      next();
+    } catch { end('Stopped', 'The PC does not answer. Check that sending is still on there', false, true); }
+  })();
+</script>
+</html>
