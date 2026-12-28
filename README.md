@@ -20,6 +20,7 @@ It copies only what you choose. It never deletes anything unless you ask it to.
 ## Before you use it
 
 - **This is a beta.** It has been tested with one iPhone on iOS 27.3 and one iPad on iPadOS 27.2.1. The iPad received one test song. Other versions may not work. Keep your original files, and send one song first.
+- **MeloPix never asks for administrator rights.** Windows can ask for them at two moments: when you install Apple's driver, and when you first send photos over Wi-Fi and allow the program in Windows Firewall.
 - **It uses a sync method that Apple doesn't document.** An iOS update can break it.
 - **Don't sync music to the same device with iTunes afterwards.** iTunes may replace all the music on it.
 - **The .exe isn't signed yet**, so Windows may warn about an unknown publisher. Download it only from this page. Each release lists its SHA-256, so you can check your copy:
