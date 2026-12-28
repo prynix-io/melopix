@@ -34,7 +34,7 @@ No account, no ads, no tracking. MeloPix doesn't contact the internet by itself:
 
 ## Support MeloPix
 
-MeloPix is free and nothing in it is locked. [Reporting a problem](https://github.com/prynix-io/melopix/issues) or telling a friend helps too.
+MeloPix is free and nothing in it is locked. If it helps you, you can [leave a tip on Ko-fi](https://ko-fi.com/prynix). It is optional and unlocks nothing. [Reporting a problem](https://github.com/prynix-io/melopix/issues) or telling a friend helps too.
 
 ## What you need
 

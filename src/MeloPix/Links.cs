@@ -8,7 +8,7 @@ public sealed record Link(string Name, string Address);
 public static class Links
 {
     // Fill these in when the pages exist. Without an address there is no button. Keep .github/FUNDING.yml the same.
-    private const string? KoFi = null;
+    private const string? KoFi = "https://ko-fi.com/prynix";
     private const string? GitHubSponsors = null;
 
     public const string Project = "https://github.com/prynix-io/melopix";
